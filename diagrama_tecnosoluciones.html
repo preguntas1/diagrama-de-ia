@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TecnoSoluciones S.A.S — Red Empresarial</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --grid: #161b22;
+    --panel: #161b22;
+    --border: #30363d;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --orange: #f0883e;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --yellow: #e3b341;
+    --teal: #39d353;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --link-color: #58a6ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Exo 2', sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: #010409;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .topbar .logo { color: var(--blue); font-size: 14px; font-weight: 700; letter-spacing: 2px; }
+  .topbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .topbar .sep { color: var(--border); }
+  .topbar .active { color: var(--green); }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    height: calc(100vh - 37px);
+  }
+
+  /* LEFT PANEL */
+  .sidebar {
+    width: 180px;
+    background: #010409;
+    border-right: 1px solid var(--border);
+    padding: 12px 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  .sidebar-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 4px 14px 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .dev-cat {
+    padding: 6px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    border-left: 2px solid transparent;
+    transition: all .15s;
+  }
+  .dev-cat:hover, .dev-cat.active {
+    background: #161b22;
+    border-left-color: var(--blue);
+    color: var(--blue);
+  }
+  .dev-cat .icon { font-size: 16px; }
+
+  /* CANVAS AREA */
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(88,166,255,.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(63,185,80,.03) 0%, transparent 60%),
+      var(--bg);
+  }
+
+  /* Grid dots */
+  .canvas-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, #30363d 1px, transparent 1px);
+    background-size: 28px 28px;
+    opacity: .5;
+    pointer-events: none;
+  }
+
+  canvas#net {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* NODES */
+  .node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    z-index: 10;
+    transform: translate(-50%, -50%);
+    transition: filter .2s;
+  }
+  .node:hover { filter: brightness(1.3); }
+  .node:hover .node-box { border-color: white; box-shadow: 0 0 14px rgba(255,255,255,.3); }
+
+  .node-box {
+    width: 60px; height: 60px;
+    border-radius: 10px;
+    border: 2px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    position: relative;
+    transition: all .2s;
+    background: #0d1117;
+  }
+
+  .node-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    text-align: center;
+    max-width: 80px;
+    line-height: 1.3;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .node-sublabel {
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 80px;
+    white-space: nowrap;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .node-status {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+  .status-up { background: var(--green); box-shadow: 0 0 5px var(--green); animation: blink 2.5s infinite; }
+  .status-warn { background: var(--yellow); box-shadow: 0 0 5px var(--yellow); }
+
+  /* Colors by type */
+  .c-router  { border-color: var(--orange); color: var(--orange); }
+  .c-switch  { border-color: var(--blue);   color: var(--blue);   }
+  .c-server  { border-color: var(--purple); color: var(--purple); }
+  .c-pc      { border-color: #444c56;       color: var(--muted);  }
+  .c-ap      { border-color: var(--teal);   color: var(--teal);   }
+  .c-cloud   { border-color: var(--muted);  color: var(--muted);  }
+  .c-fw      { border-color: var(--red);    color: var(--red);    }
+  .c-printer { border-color: var(--yellow); color: var(--yellow); }
+  .c-tv      { border-color: #a5d6ff;       color: #a5d6ff;       }
+
+  /* FLOOR ZONES */
+  .floor-zone {
+    position: absolute;
+    border-radius: 12px;
+    border: 1px solid;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .floor-label {
+    position: absolute;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    top: 10px; left: 14px;
+  }
+
+  .f1 { border-color: rgba(88,166,255,.25); background: rgba(88,166,255,.03); }
+  .f1 .floor-label { color: rgba(88,166,255,.5); }
+  .f2 { border-color: rgba(63,185,80,.25);  background: rgba(63,185,80,.03);  }
+  .f2 .floor-label { color: rgba(63,185,80,.5); }
+  .f3 { border-color: rgba(240,136,62,.25); background: rgba(240,136,62,.03); }
+  .f3 .floor-label { color: rgba(240,136,62,.5); }
+
+  /* PC GROUP */
+  .pc-group {
+    position: absolute;
+    border: 1px dashed #30363d;
+    border-radius: 8px;
+    padding: 8px 10px 6px;
+    z-index: 5;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    background: rgba(13,17,23,.7);
+  }
+  .pc-group .pg-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .pc-icons { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; max-width: 120px; }
+  .pc-mini {
+    width: 16px; height: 16px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 3px;
+    font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: fixed;
+    background: #161b22;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    z-index: 1000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+    min-width: 180px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  }
+  .tooltip.show { opacity: 1; }
+  .tooltip .tt-title { color: var(--blue); font-size: 12px; margin-bottom: 6px; font-weight: 700; }
+  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; color: var(--muted); margin: 2px 0; }
+  .tooltip .tt-val { color: var(--text); }
+
+  /* BOTTOM STATUS BAR */
+  .statusbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #010409;
+    border-top: 1px solid var(--border);
+    padding: 4px 16px;
+    display: flex;
+    gap: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    z-index: 100;
+  }
+  .statusbar span { display: flex; align-items: center; gap: 5px; }
+  .statusbar .dot-g { width:7px;height:7px;border-radius:50%;background:var(--green); }
+  .statusbar .dot-b { width:7px;height:7px;border-radius:50%;background:var(--blue); }
+  .statusbar .dot-o { width:7px;height:7px;border-radius:50%;background:var(--orange); }
+
+  /* LEGEND */
+  .legend {
+    position: fixed;
+    top: 50px; right: 10px;
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    z-index: 100;
+    min-width: 160px;
+  }
+  .legend-title { color: var(--muted); margin-bottom: 8px; letter-spacing: 1px; font-size: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .legend-line { width: 28px; height: 2px; }
+  .ll-fiber { background: var(--orange); }
+  .ll-trunk { background: var(--blue); }
+  .ll-access { background: #444c56; }
+  .ll-wifi { background: var(--teal); border-top: 2px dashed var(--teal); height: 0; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="logo">CISCO PACKET TRACER</span>
+  <span class="sep">|</span>
+  <div class="dot"></div>
+  <span class="active">TecnoSoluciones_SAS.pkt</span>
+  <span class="sep">|</span>
+  <span>Logical View</span>
+  <span class="sep">|</span>
+  <span>Devices: 78</span>
+  <span class="sep">|</span>
+  <span>Connections: 74</span>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">Device Types</div>
+    <div class="dev-cat active"><span class="icon">🌐</span> Routers</div>
+    <div class="dev-cat"><span class="icon">🔀</span> Switches</div>
+    <div class="dev-cat"><span class="icon">💻</span> End Devices</div>
+    <div class="dev-cat"><span class="icon">📶</span> Wireless (6 APs)</div>
+    <div class="dev-cat"><span class="icon">🖥️</span> Servers</div>
+    <div class="dev-cat"><span class="icon">🔒</span> Security</div>
+    <div class="dev-cat"><span class="icon">☁️</span> WAN</div>
+    <div class="dev-cat"><span class="icon">🖨️</span> Printers</div>
+    <br>
+    <div class="sidebar-title">VLANs</div>
+    <div class="dev-cat" style="color:var(--blue)"><span style="width:10px;height:10px;border-radius:50%;background:var(--blue);display:inline-block"></span> VLAN 10</div>
+    <div class="dev-cat" style="color:var(--muted)"><span style="width:10px;height:10px;border-radius:50%;background:#555;display:inline-block"></span> VLAN 20</div>
+    <div class="dev-cat" style="color:var(--green)"><span style="width:10px;height:10px;border-radius:50%;background:var(--green);display:inline-block"></span> VLAN 30</div>
+    <div class="dev-cat" style="color:var(--purple)"><span style="width:10px;height:10px;border-radius:50%;background:var(--purple);display:inline-block"></span> VLAN 40</div>
+    <div class="dev-cat" style="color:var(--orange)"><span style="width:10px;height:10px;border-radius:50%;background:var(--orange);display:inline-block"></span> VLAN 50</div>
+    <div class="dev-cat" style="color:var(--yellow)"><span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);display:inline-block"></span> VLAN 60</div>
+    <br>
+    <div class="sidebar-title">Connections</div>
+    <div class="dev-cat" style="font-size:11px;color:var(--orange)">━━ Fiber (10G)</div>
+    <div class="dev-cat" style="font-size:11px;color:var(--blue)">━━ Trunk Cat6A</div>
+    <div class="dev-cat" style="font-size:11px;color:#444c56">━━ Access UTP</div>
+    <div class="dev-cat" style="font-size:11px;color:var(--teal)">╌╌ WiFi 802.11ac</div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvas">
+    <canvas id="net"></canvas>
+
+    <!-- FLOOR ZONES -->
+    <div class="floor-zone f1" id="z1" style="left:20px;top:310px;width:530px;height:220px;">
+      <div class="floor-label">PISO 1</div>
+    </div>
+    <div class="floor-zone f2" id="z2" style="left:20px;top:550px;width:530px;height:230px;">
+      <div class="floor-label">PISO 2</div>
+    </div>
+    <div class="floor-zone f3" id="z3" style="left:570px;top:310px;width:460px;height:470px;">
+      <div class="floor-label">PISO 3</div>
+    </div>
+
+    <!-- ===== NODES ===== -->
+
+    <!-- INTERNET / CLOUD -->
+    <div class="node" id="n-cloud" style="left:320px;top:50px"
+      data-tip='{"title":"Cloud-PT (Internet)","ip":"200.100.1.2","type":"WAN / ISP","vlan":"—","port":"GigaEthernet0"}'>
+      <div class="node-box c-cloud">☁️<div class="node-status status-up"></div></div>
+      <div class="node-label">INTERNET</div>
+      <div class="node-sublabel">ISP / WAN</div>
+    </div>
+
+    <!-- FIREWALL -->
+    <div class="node" id="n-fw" style="left:320px;top:140px"
+      data-tip='{"title":"ASA5505 Firewall","ip":"200.100.1.1 / 10.0.0.1","type":"Security Appliance","vlan":"DMZ","port":"Gi0/0 → Gi0/1"}'>
+      <div class="node-box c-fw">🔒<div class="node-status status-up"></div></div>
+      <div class="node-label">FIREWALL</div>
+      <div class="node-sublabel">ASA5505</div>
+    </div>
+
+    <!-- ROUTER -->
+    <div class="node" id="n-router" style="left:320px;top:230px"
+      data-tip='{"title":"Router 2911","ip":"10.0.0.2 | GW todas VLANs","type":"Router-on-a-Stick","vlan":"Todas","port":"Gi0/0.10~60 | Gi0/1"}'>
+      <div class="node-box c-router">🌐<div class="node-status status-up"></div></div>
+      <div class="node-label">ROUTER 2911</div>
+      <div class="node-sublabel">Gateway principal</div>
+    </div>
+
+    <!-- SWITCH CORE -->
+    <div class="node" id="n-swcore" style="left:320px;top:320px"
+      data-tip='{"title":"Catalyst 3560 — Switch Core","ip":"192.168.1.1","type":"L3 Switch / Backbone","vlan":"Trunk all","port":"Gi0/1~4"}'>
+      <div class="node-box c-switch">🔀<div class="node-status status-up"></div></div>
+      <div class="node-label">SW CORE</div>
+      <div class="node-sublabel">3560 — Backbone</div>
+    </div>
+
+    <!-- SWITCH P1 -->
+    <div class="node" id="n-sw1" style="left:180px;top:410px"
+      data-tip='{"title":"Catalyst 2960 — Piso 1","ip":"—","type":"L2 Switch","vlan":"10, 20 (trunk)","port":"Fa0/1~24 | Gi0/1"}'>
+      <div class="node-box c-switch">🔀<div class="node-status status-up"></div></div>
+      <div class="node-label">SW PISO 1</div>
+      <div class="node-sublabel">2960-24TT</div>
+    </div>
+
+    <!-- SWITCH P2 -->
+    <div class="node" id="n-sw2" style="left:320px;top:600px"
+      data-tip='{"title":"Catalyst 2960 — Piso 2","ip":"—","type":"L2 Switch","vlan":"30, 40 (trunk)","port":"Fa0/1~24 | Gi0/1"}'>
+      <div class="node-box c-switch">🔀<div class="node-status status-up"></div></div>
+      <div class="node-label">SW PISO 2</div>
+      <div class="node-sublabel">2960-48TT</div>
+    </div>
+
+    <!-- SWITCH P3 -->
+    <div class="node" id="n-sw3" style="left:720px;top:410px"
+      data-tip='{"title":"Catalyst 2960 — Piso 3","ip":"—","type":"L2 Switch","vlan":"50, 60 (trunk)","port":"Fa0/1~24 | Gi0/1"}'>
+      <div class="node-box c-switch">🔀<div class="node-status status-up"></div></div>
+      <div class="node-label">SW PISO 3</div>
+      <div class="node-sublabel">2960-24TT</div>
+    </div>
+
+    <!-- SERVIDOR ARCHIVOS -->
+    <div class="node" id="n-srv1" style="left:400px;top:760px"
+      data-tip='{"title":"Server-PT — Archivos","ip":"192.168.40.2 / 24","type":"File Server","vlan":"VLAN 40","port":"Fa0 → SW P2 Fa0/23"}'>
+      <div class="node-box c-server">🖥️<div class="node-status status-up"></div></div>
+      <div class="node-label">SRV ARCHIVOS</div>
+      <div class="node-sublabel">192.168.40.2</div>
+    </div>
+
+    <!-- SERVIDOR APPS -->
+    <div class="node" id="n-srv2" style="left:480px;top:690px"
+      data-tip='{"title":"Server-PT — Aplicaciones","ip":"192.168.40.3 / 24","type":"App Server","vlan":"VLAN 40","port":"Fa0 → SW P2 Fa0/24"}'>
+      <div class="node-box c-server">🖥️<div class="node-status status-up"></div></div>
+      <div class="node-label">SRV APPS</div>
+      <div class="node-sublabel">192.168.40.3</div>
+    </div>
+
+    <!-- AP PISO 1 — EMPLEADOS -->
+    <div class="node" id="n-ap1e" style="left:50px;top:497px"
+      data-tip='{"title":"AP P1 — Empleados","ip":"DHCP VLAN10","type":"802.11ac AP","vlan":"VLAN 10","SSID":"TecnoSoluciones_Corp"}'>
+      <div class="node-box c-ap">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P1 Emp.</div>
+      <div class="node-sublabel" style="color:var(--teal)">VLAN 10</div>
+    </div>
+    <!-- AP PISO 1 — VISITANTES -->
+    <div class="node" id="n-ap1v" style="left:128px;top:497px"
+      data-tip='{"title":"AP P1 — Visitantes","ip":"DHCP VLAN20","type":"802.11ac AP","vlan":"VLAN 20","SSID":"TecnoSoluciones_Visit","nota":"Aislada, solo internet"}'>
+      <div class="node-box" style="border-color:#8b949e;color:#8b949e;font-size:28px">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P1 Visit.</div>
+      <div class="node-sublabel" style="color:#8b949e">VLAN 20</div>
+    </div>
+
+    <!-- AP PISO 2 — EMPLEADOS -->
+    <div class="node" id="n-ap2e" style="left:100px;top:745px"
+      data-tip='{"title":"AP P2 — Empleados","ip":"DHCP VLAN30","type":"802.11ac AP","vlan":"VLAN 30","SSID":"TecnoSoluciones_Corp"}'>
+      <div class="node-box c-ap">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P2 Emp.</div>
+      <div class="node-sublabel" style="color:var(--teal)">VLAN 30</div>
+    </div>
+    <!-- AP PISO 2 — VISITANTES -->
+    <div class="node" id="n-ap2v" style="left:192px;top:745px"
+      data-tip='{"title":"AP P2 — Visitantes","ip":"DHCP VLAN20","type":"802.11ac AP","vlan":"VLAN 20","SSID":"TecnoSoluciones_Visit","nota":"Aislada, solo internet"}'>
+      <div class="node-box" style="border-color:#8b949e;color:#8b949e;font-size:28px">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P2 Visit.</div>
+      <div class="node-sublabel" style="color:#8b949e">VLAN 20</div>
+    </div>
+
+    <!-- AP PISO 3 — EMPLEADOS -->
+    <div class="node" id="n-ap3e" style="left:597px;top:497px"
+      data-tip='{"title":"AP P3 — Empleados","ip":"DHCP VLAN50","type":"802.11ac AP","vlan":"VLAN 50","SSID":"TecnoSoluciones_Corp"}'>
+      <div class="node-box c-ap">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P3 Emp.</div>
+      <div class="node-sublabel" style="color:var(--teal)">VLAN 50</div>
+    </div>
+    <!-- AP PISO 3 — VISITANTES -->
+    <div class="node" id="n-ap3v" style="left:675px;top:680px"
+      data-tip='{"title":"AP P3 — Visitantes","ip":"DHCP VLAN20","type":"802.11ac AP","vlan":"VLAN 20","SSID":"TecnoSoluciones_Visit","nota":"Aislada, solo internet"}'>
+      <div class="node-box" style="border-color:#8b949e;color:#8b949e;font-size:28px">📶<div class="node-status status-up"></div></div>
+      <div class="node-label">AP P3 Visit.</div>
+      <div class="node-sublabel" style="color:#8b949e">VLAN 20</div>
+    </div>
+
+    <!-- PC GROUP P1 - Recepción -->
+    <div class="pc-group" id="g-recep" style="left:260px;top:470px"
+      data-tip='{"title":"PCs — Recepción","ip":"192.168.10.2~3","type":"PC","vlan":"VLAN 10","gateway":"192.168.10.1"}'>
+      <div class="pg-title">Recepción</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">2 PCs · VLAN10</div>
+    </div>
+
+    <!-- PC GROUP P1 - Comercial -->
+    <div class="pc-group" id="g-comerc" style="left:390px;top:480px"
+      data-tip='{"title":"PCs — Área Comercial","ip":"192.168.10.4~13","type":"PC","vlan":"VLAN 10","gateway":"192.168.10.1"}'>
+      <div class="pg-title">Área Comercial</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">10 PCs · VLAN10</div>
+    </div>
+
+    <!-- TV + PC SALA REUNIONES + PRINTER P1 -->
+    <div class="node" id="n-tv1" style="left:60px;top:408px"
+      data-tip='{"title":"Smart TV — Sala Reuniones P1","ip":"192.168.10.15","type":"End Device / TV","vlan":"VLAN 10","puerto":"Fa0 → SW P1"}'>
+      <div class="node-box c-tv" style="width:44px;height:44px;font-size:22px">📺<div class="node-status status-up"></div></div>
+      <div class="node-label" style="font-size:9px">TV Sala R.</div>
+    </div>
+
+    <!-- PC SALA REUNIONES P1 (faltaba) -->
+    <div class="node" id="n-pc-sala" style="left:122px;top:408px"
+      data-tip='{"title":"PC — Sala de Reuniones P1","ip":"192.168.10.16","type":"PC","vlan":"VLAN 10","gateway":"192.168.10.1","puerto":"Fa0 → SW P1"}'>
+      <div class="node-box c-pc" style="width:44px;height:44px;font-size:22px">💻<div class="node-status status-up"></div></div>
+      <div class="node-label" style="font-size:9px">PC Sala R.</div>
+    </div>
+
+    <div class="node" id="n-print" style="left:420px;top:408px"
+      data-tip='{"title":"Printer-PT — Red P1","ip":"192.168.10.20","type":"Network Printer","vlan":"VLAN 10","puerto":"Fa0 → SW P1"}'>
+      <div class="node-box c-printer" style="width:44px;height:44px;font-size:22px">🖨️<div class="node-status status-up"></div></div>
+      <div class="node-label" style="font-size:9px">Impresora</div>
+    </div>
+
+    <!-- PC GROUP P2 - Desarrollo -->
+    <div class="pc-group" id="g-dev" style="left:160px;top:600px"
+      data-tip='{"title":"PCs — Área Desarrollo","ip":"192.168.30.2~21","type":"PC","vlan":"VLAN 30","gateway":"192.168.30.1"}'>
+      <div class="pg-title">Desarrollo</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">20 PCs · VLAN30</div>
+    </div>
+
+    <!-- PC GROUP P2 - Soporte -->
+    <div class="pc-group" id="g-sup" style="left:460px;top:600px"
+      data-tip='{"title":"PCs — Soporte Técnico","ip":"192.168.30.22~31","type":"PC","vlan":"VLAN 30","gateway":"192.168.30.1"}'>
+      <div class="pg-title">Soporte Técnico</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">10 PCs · VLAN30</div>
+    </div>
+
+    <!-- PC GROUP P3 - Gerencia -->
+    <div class="pc-group" id="g-ger" style="left:720px;top:510px"
+      data-tip='{"title":"PCs — Gerencia","ip":"192.168.50.2~5","type":"PC","vlan":"VLAN 50","gateway":"192.168.50.1"}'>
+      <div class="pg-title">Gerencia</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">4 PCs · VLAN50</div>
+    </div>
+
+    <!-- PC GROUP P3 - Contabilidad -->
+    <div class="pc-group" id="g-cont" style="left:880px;top:510px"
+      data-tip='{"title":"PCs — Contabilidad","ip":"192.168.60.2~7","type":"PC","vlan":"VLAN 60","gateway":"192.168.60.1"}'>
+      <div class="pg-title">Contabilidad</div>
+      <div class="pc-icons">
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+        <div class="pc-mini">💻</div><div class="pc-mini">💻</div><div class="pc-mini">💻</div>
+      </div>
+      <div style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--muted);margin-top:3px">6 PCs · VLAN60</div>
+    </div>
+
+    <!-- TV P3 Sala Juntas -->
+    <div class="node" id="n-tv3" style="left:800px;top:640px"
+      data-tip='{"title":"Smart TV + Videoconferencia — Sala Juntas P3","ip":"192.168.50.10","type":"End Device","vlan":"VLAN 50","puerto":"Fa0 → SW P3"}'>
+      <div class="node-box c-tv">📺<div class="node-status status-up"></div></div>
+      <div class="node-label">TV Sala Juntas</div>
+      <div class="node-sublabel">+ Videoconf.</div>
+    </div>
+
+    <!-- SISTEMAS PC (acceso restringido) -->
+    <div class="node" id="n-sys" style="left:320px;top:720px"
+      data-tip='{"title":"PC Sistemas — Acceso Restringido","ip":"192.168.40.10","type":"PC Admin","vlan":"VLAN 40","nota":"ÚNICO acceso a servidores via ACL"}'>
+      <div class="node-box" style="border-color:var(--red);color:var(--red);font-size:28px">🔐<div class="node-status status-warn"></div></div>
+      <div class="node-label" style="color:var(--red)">PC SISTEMAS</div>
+      <div class="node-sublabel" style="color:var(--red)">Acceso único SRVs</div>
+    </div>
+
+  </div><!-- /canvas-wrap -->
+</div><!-- /main -->
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span><div class="dot-g"></div> Simulation Mode: OFF</span>
+  <span><div class="dot-b"></div> Logical Topology</span>
+  <span><div class="dot-o"></div> VLANs: 6 activas</span>
+  <span>Switches: 4 | Routers: 1 | Firewall: 1 | Servers: 2 | APs: 6 (emp+visit x3 pisos)</span>
+  <span style="margin-left:auto;color:var(--blue)">TecnoSoluciones S.A.S — Red Empresarial v1.0</span>
+</div>
+
+<script>
+// ============ CANVAS CONNECTIONS ============
+const canvas = document.getElementById('net');
+const wrap = document.getElementById('canvas');
+
+function resize() {
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  drawAll();
+}
+
+function getCenter(el) {
+  const r = el.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  return { x: r.left - wr.left + r.width/2, y: r.top - wr.top + r.height/2 };
+}
+
+function drawLine(ctx, a, b, color, width=2, dash=[]) {
+  ctx.beginPath();
+  ctx.setLineDash(dash);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  // glow
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 6;
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.setLineDash([]);
+}
+
+// Animated packet
+let packets = [];
+function addPacket(from, to, color) {
+  packets.push({ from, to, color, t: 0, speed: 0.012 + Math.random()*0.008 });
+}
+
+function drawAll() {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const ids = ['n-cloud','n-fw','n-router','n-swcore','n-sw1','n-sw2','n-sw3',
+    'n-srv1','n-srv2','n-ap1e','n-ap1v','n-ap2e','n-ap2v','n-ap3e','n-ap3v',
+    'n-tv1','n-pc-sala','n-print','n-tv3','n-sys'];
+
+  const nodes = {};
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) nodes[id] = getCenter(el);
+  });
+
+  // PC groups — by direct ID
+  function groupCenter(id) {
+    const el = document.getElementById(id);
+    if(!el) return null;
+    const r = el.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect();
+    return { x: r.left - wr.left + r.width/2, y: r.top - wr.top + r.height/2 };
+  }
+
+  const groups = {
+    'g-recep':  groupCenter('g-recep'),
+    'g-comerc': groupCenter('g-comerc'),
+    'g-dev':    groupCenter('g-dev'),
+    'g-sup':    groupCenter('g-sup'),
+    'g-ger':    groupCenter('g-ger'),
+    'g-cont':   groupCenter('g-cont'),
+  };
+
+  const FIBER  = '#f0883e';
+  const TRUNK  = '#58a6ff';
+  const ACCESS = '#444c56';
+  const WIFI   = '#39d353';
+  const RED    = '#f85149';
+
+  const conns = [
+    // WAN chain
+    ['n-cloud', 'n-fw',     FIBER, 2.5, []],
+    ['n-fw',    'n-router', FIBER, 2.5, []],
+    ['n-router','n-swcore', FIBER, 2.5, []],
+    // Core → Floors (fiber)
+    ['n-swcore','n-sw1',    FIBER, 2, [8,4]],
+    ['n-swcore','n-sw2',    FIBER, 2, [8,4]],
+    ['n-swcore','n-sw3',    FIBER, 2, [8,4]],
+    // SW P1 connections
+    ['n-sw1','n-ap1e',   WIFI,   1.5, [5,4]],
+    ['n-sw1','n-ap1v',   '#8b949e', 1.5, [5,4]],
+    ['n-sw1','n-tv1',    ACCESS, 1.5, []],
+    ['n-sw1','n-pc-sala',ACCESS, 1.5, []],
+    ['n-sw1','n-print',  ACCESS, 1.5, []],
+    // SW P2 connections
+    ['n-sw2','n-srv1',  '#bc8cff', 2, []],
+    ['n-sw2','n-srv2',  '#bc8cff', 2, []],
+    ['n-sw2','n-sys',   RED, 1.5, [4,4]],
+    ['n-sw2','n-ap2e',  WIFI, 1.5, [5,4]],
+    ['n-sw2','n-ap2v',  '#8b949e', 1.5, [5,4]],
+    // SW P3 connections
+    ['n-sw3','n-tv3',   ACCESS, 1.5, []],
+    ['n-sw3','n-ap3e',  WIFI,   1.5, [5,4]],
+    ['n-sw3','n-ap3v',  '#8b949e', 1.5, [5,4]],
+  ];
+
+  conns.forEach(([a,b,col,w,dash]) => {
+    if(nodes[a] && nodes[b]) drawLine(ctx, nodes[a], nodes[b], col, w, dash);
+  });
+
+  // PC groups → switches con color por VLAN
+  const groupConns = [
+    ['n-sw1', 'g-recep',  '#58a6ff', 2, []],
+    ['n-sw1', 'g-comerc', '#58a6ff', 2, []],
+    ['n-sw2', 'g-dev',    '#3fb950', 2, []],
+    ['n-sw2', 'g-sup',    '#3fb950', 2, []],
+    ['n-sw3', 'g-ger',    '#f0883e', 2, []],
+    ['n-sw3', 'g-cont',   '#e3b341', 2, []],
+  ];
+  groupConns.forEach(([sw, g, col, w, dash]) => {
+    if(nodes[sw] && groups[g]) drawLine(ctx, nodes[sw], groups[g], col, w, dash);
+  });
+
+  // Draw packets
+  packets.forEach(p => {
+    const x = p.from.x + (p.to.x - p.from.x) * p.t;
+    const y = p.from.y + (p.to.y - p.from.y) * p.t;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+}
+
+// Animate packets
+const packetRoutes = [
+  ['n-cloud','n-fw','#f0883e'],
+  ['n-fw','n-router','#f0883e'],
+  ['n-router','n-swcore','#58a6ff'],
+  ['n-swcore','n-sw2','#3fb950'],
+  ['n-sw2','n-srv1','#bc8cff'],
+  ['n-swcore','n-sw1','#58a6ff'],
+  ['n-swcore','n-sw3','#f0883e'],
+  ['n-sw1','n-ap1e','#39d353'],
+  ['n-sw2','n-ap2e','#39d353'],
+  ['n-sw3','n-ap3e','#39d353'],
+];
+
+let routeIdx = 0;
+setInterval(() => {
+  const [from, to, color] = packetRoutes[routeIdx % packetRoutes.length];
+  routeIdx++;
+  const a = document.getElementById(from);
+  const b = document.getElementById(to);
+  if(!a||!b) return;
+  const wr = wrap.getBoundingClientRect();
+  const ra = a.getBoundingClientRect();
+  const rb = b.getBoundingClientRect();
+  packets.push({
+    from: {x: ra.left-wr.left+ra.width/2, y: ra.top-wr.top+ra.height/2},
+    to:   {x: rb.left-wr.left+rb.width/2, y: rb.top-wr.top+rb.height/2},
+    color, t: 0, speed: 0.015
+  });
+}, 800);
+
+function animate() {
+  packets.forEach(p => { p.t += p.speed; });
+  packets = packets.filter(p => p.t < 1);
+  drawAll();
+  requestAnimationFrame(animate);
+}
+
+window.addEventListener('resize', resize);
+setTimeout(() => { resize(); animate(); }, 100);
+
+// ============ TOOLTIP ============
+const tt = document.getElementById('tooltip');
+document.querySelectorAll('[data-tip]').forEach(el => {
+  el.addEventListener('mouseenter', e => {
+    const data = JSON.parse(el.getAttribute('data-tip'));
+    let html = `<div class="tt-title">${data.title}</div>`;
+    Object.entries(data).forEach(([k,v]) => {
+      if(k==='title') return;
+      html += `<div class="tt-row"><span>${k}</span><span class="tt-val">${v}</span></div>`;
+    });
+    tt.innerHTML = html;
+    tt.classList.add('show');
+  });
+  el.addEventListener('mousemove', e => {
+    tt.style.left = (e.clientX+14)+'px';
+    tt.style.top  = (e.clientY-10)+'px';
+  });
+  el.addEventListener('mouseleave', () => tt.classList.remove('show'));
+});
+
+// Sidebar interactions
+document.querySelectorAll('.dev-cat').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.dev-cat').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
